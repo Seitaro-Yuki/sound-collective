@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sound Collective</title>
+    <style>
+        :root {
+            --background-color: #181818;
+            --surface-color: #282828;
+            --primary-color: #1DB954;
+            --text-color: #FFFFFF;
+            --text-secondary-color: #b3b3b3;
+            --grid-cell-color: #404040;
+            --grid-cell-active-color: #606060;
+            --grid-cell-on-color: var(--primary-color);
+            --row-alt-color: rgba(0, 0, 0, 0.2);
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            font-family: var(--font-family);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: var(--primary-color);
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1200px;
+            background-color: var(--surface-color);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .controls button {
+            background-color: var(--primary-color);
+            color: var(--text-color);
+            border: none;
+            padding: 10px 20px;
+            min-width: 110px;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .controls button:hover {
+            background-color: #1ed760;
+        }
+
+        .controls button:disabled {
+            background-color: #555;
+            color: #999;
+            cursor: not-allowed;
+        }
+
+        .tempo-control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            align-items: stretch;
+            text-align: center;
+        }
+
+        .tempo-control-group label {
+            font-size: 12px;
+            color: var(--text-secondary-color);
+            text-transform: uppercase;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .icon {
+            width: 1.2em;
+            height: 1.2em;
+            color: var(--text-secondary-color);
+            flex-shrink: 0;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            background: var(--grid-cell-color);
+            border-radius: 5px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        select {
+            background-color: var(--grid-cell-color);
+            color: var(--text-color);
+            border: 1px solid var(--background-color);
+            border-radius: 4px;
+            padding: 5px;
+            font-family: var(--font-family);
+            width: 100%;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr repeat(16, 1fr);
+            gap: 5px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .track-header {
+            padding: 10px;
+            border-radius: 4px;
+            background-color: var(--row-alt-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 12px;
+            font-weight: bold;
+            text-align: center;
+            height: 100%;
+        }
+
+        .track-header .icon {
+            width: 1.5em;
+            height: 1.5em;
+        }
+
+        .load-button {
+            padding: 6px;
+            background-color: var(--grid-cell-color);
+            border-radius: 4px;
+            cursor: pointer;
+            color: var(--text-secondary-color);
+            display: flex;
+            align-items: center;
+        }
+        .load-button:hover {
+            color: var(--text-color);
+        }
+
+        .track-label input[type="file"] {
+            display: none;
+        }
+
+        .sequencer-cell {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background-color: var(--row-alt-color);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+
+        .sequencer-cell.on {
+            background-color: var(--grid-cell-on-color);
+        }
+
+        .sequencer-cell.current {
+            box-shadow: inset 0 0 0 2px var(--text-secondary-color);
+        }
+
+        .track-controls-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .track-control-panel {
+            background-color: var(--row-alt-color);
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .track-control-panel .track-label {
+            font-weight: bold;
+            font-size: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ai-prompt-container {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            width: 100%;
+            max-width: 700px;
+        }
+
+        #ai-prompt-input {
+            flex-grow: 1;
+            height: 40px;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid var(--grid-cell-color);
+            background-color: var(--background-color);
+            color: var(--text-color);
+            font-family: var(--font-family);
+            resize: vertical;
+            font-size: 14px;
+        }
+
+        #ai-submit-btn {
+            background-color: var(--primary-color);
+            color: var(--text-color);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        #ai-submit-btn:hover {
+            background-color: #1ed760;
+        }
+
+        .api-key-container {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        #api-key-input {
+            flex-grow: 1;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid var(--grid-cell-color);
+            background-color: var(--background-color);
+            color: var(--text-color);
+            font-family: var(--font-family);
+        }
+
+        #save-api-key-btn {
+            padding: 8px 15px;
+            border-radius: 4px;
+            border: none;
+            background-color: var(--grid-cell-color);
+            color: var(--text-secondary-color);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        #save-api-key-btn:hover {
+            background-color: var(--grid-cell-active-color);
+            color: var(--text-color);
+        }
+
+        .sparkle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: white;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: sparkle-anim 0.6s forwards;
+            box-shadow: 0 0 10px white, 0 0 20px white;
+        }
+
+        @keyframes sparkle-anim {
+            0% {
+                transform: scale(1) translate(0, 0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(0) translate(var(--tx), var(--ty));
+                opacity: 0;
+            }
+        }
+
+        .sparkling-mode-active {
+            --background-color: #000020;
+            --surface-color: #101030;
+            --primary-color: #FFD700;
+            --text-color: #FFFFFF;
+            --text-secondary-color: #aaa;
+            --grid-cell-color: #202040;
+            --grid-cell-active-color: #404060;
+            --grid-cell-on-color: var(--primary-color);
+            --row-alt-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .puzzle-answer {
+            display: none;
+            margin-top: 10px;
+            padding: 10px;
+            background-color: rgba(0,0,0,0.2);
+            border-radius: 4px;
+            color: var(--text-secondary-color);
+        }
+
+        .show-answer-btn {
+            background-color: var(--grid-cell-color);
+            color: var(--text-secondary-color);
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        .check-answer-btn {
+            background-color: var(--primary-color);
+            color: var(--text-color);
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+
+        .check-answer-btn:hover {
+            background-color: #1ed760;
+        }
+
+        .puzzle-result {
+            display: inline-block;
+            margin-left: 10px;
+            font-size: 20px;
+        }
+
+        .correct {
+            color: var(--primary-color);
+        }
+
+        .incorrect {
+            color: #ff4d4d;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>Sound Collective</h1>
+        <div class="controls">
+            <button id="play-stop-btn"></button>
+            <button id="ai-generate-btn">Generate with AI ✨</button>
+            <button id="sparkling-mode-btn">Sparkling Mode OFF</button>
+            <button id="toggle-puzzles-btn">Show Rhythm Puzzles</button>
+            <div class="tempo-control-group">
+                <label for="tempo-slider">Tempo</label>
+                <input type="range" id="tempo-slider" min="60" max="240" value="120">
+                <span id="tempo-display">120 BPM</span>
+            </div>
+        </div>
+
+        <div class="rhythm-puzzles-container" style="display: none; margin: 20px 0;">
+            <h2>Rhythm Puzzles</h2>
+            <p style="color: var(--text-secondary-color); max-width: 700px; margin-bottom: 15px;">
+                Challenge your creativity and understanding of rhythm. Use the sequencer above to solve these puzzles.
+            </p>
+            <ul style="list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px;">
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="0">
+                    Complete a 4/4 pattern using only 8 kicks.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Place kicks on steps 1, 3, 5, 7, 9, 11, 13, and 15. This creates a steady, driving rhythm.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="1">
+                    Create a syncopated hi-hat pattern that avoids the downbeats (1, 5, 9, 13).
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Place hi-hats on the off-beats, such as steps 2, 4, 6, 8, 10, 12, 14, and 16. This creates a classic syncopated feel.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="2">
+                    Program a classic "four-on-the-floor" kick drum pattern.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Place kicks on steps 1, 5, 9, and 13. This is a fundamental pattern in dance music.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="3">
+                    Place snares on the backbeats (steps 5 and 13) to create a basic rock/pop feel.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Place snares on steps 5 and 13. This emphasizes the second and fourth beats of the measure.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="4">
+                    Create a simple 3/4 waltz rhythm using the kick and snare.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Place a kick on step 1 and a snare on steps 5 and 9. This creates the classic "oom-pah-pah" of a waltz.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="5">
+                    Program a hi-hat pattern with triplets on the last beat.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Place hi-hats on steps 13, 14, and 15 for a classic triplet fill.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="6">
+                    Create a syncopated rhythm by placing a clap on step 4.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Place a clap on step 4. This early clap creates anticipation and syncopation.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="7">
+                    Program a basic hip-hop beat using kick and snare.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">A common pattern is kick on 1 and 9, and snare on 5 and 13.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="8">
+                    Create a 3 against 4 polyrhythm with kicks and hi-hats.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Place kicks on steps 1, 5, 9, 13 (4 beats). Place hi-hats on steps 1, 6, 11 (3 beats).</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="9">
+                    Create a pattern with a lead synth playing a simple melody.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Place lead notes on C4 at step 1, E4 at step 5, and G4 at step 9.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="10">
+                    Create a half-time shuffle groove (e.g., the "Purdie Shuffle").
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Use hi-hats on steps 1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 15, 16. Add a kick on 1 and 9, and a snare on 5 and 13.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="11">
+                    Program a classic disco beat with an open hi-hat on the off-beats.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Four-on-the-floor kick (1, 5, 9, 13). Closed hi-hats on all 16th notes. Open hi-hats (using a different sample or the 'Pad' track) on steps 3, 7, 11, 15. Snare on 5 and 13.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="12">
+                    Create a simple trap beat with a stuttering hi-hat pattern.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Kick on 1 and 10. Snare on 5 and 13. Hi-hats on 1, 2, 3, 4, 5, 6, 7, 8, with a triplet roll on 13, 14, 15.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="13">
+                    Program a bossa nova rhythm.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Use the kick for a bassline on 1 and 9. Use the hi-hat (as a shaker) on all 16th notes. Use the snare (as a rimshot) on 4, 7, 11, 14.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="14">
+                    Create a pattern that uses ghost notes on the snare.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Place main snares on 5 and 13. Add quieter "ghost" notes (perhaps using the 'Clap' track with low volume) on steps 4, 8, 12, 16.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="15">
+                    Program a drum and bass beat (Amen break style).
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">This is complex, but a simplified version could be: Kick on 1 and 11. Snare on 5 and 13. Hi-hats on 1, 3, 5, 7, 9, 11, 13, 15. Add a syncopated snare on 8.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="16">
+                    Create a reggaeton beat.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">The classic "dembow" rhythm: Kick on 1, 5, 9, 13. Snare on 4, 8, 12, 16.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="17">
+                    Program a simple polyrhythm of 3 against 2.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Use a 6-step pattern. Kick on 1 and 4 (2 beats). Hi-hat on 1, 3, 5 (3 beats). Repeat this over the 16 steps.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="18">
+                    Create a build-up using a snare roll.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">Start with a snare on step 1. Then add snares on 1 and 5. Then 1, 5, 9, 13. Then fill the last 4 steps (13, 14, 15, 16) with a fast roll.</div>
+                </li>
+                <li style="background-color: var(--row-alt-color); padding: 10px; border-radius: 4px;" data-puzzle-id="19">
+                    Program a beat with a clave rhythm.
+                    <div>
+                        <button class="check-answer-btn">Check Answer</button>
+                        <span class="puzzle-result"></span>
+                        <a href="#" class="show-answer-link" style="display:none; font-size: 12px; margin-left: 10px;">Show Answer</a>
+                    </div>
+                    <div class="puzzle-answer">The 3-2 son clave can be programmed on the clap track: steps 1, 4, 7, 11, 14.</div>
+                </li>
+            </ul>
+        </div>
+
+        <div class="ai-prompt-container" id="ai-prompt-container" style="display: none;">
+            <div class="api-key-container">
+                <input type="password" id="api-key-input" placeholder="Enter your Gemini API Key here">
+                <button id="save-api-key-btn">Save Key</button>
+            </div>
+            <textarea id="ai-prompt-input" placeholder="e.g., a fast, complex trap hi-hat pattern with some triplets"></textarea>
+            <button id="ai-submit-btn">Generate</button>
+        </div>
+
+        <div class="main-content" id="main-content"></div>
+        <div class="track-controls-container" id="track-controls-container"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const NUM_TRACKS = 6;
+            const NUM_STEPS = 16;
+            const defaultTrackNames = ["Kick", "Snare", "Hi-Hat", "Clap", "Lead", "Pad"];
+
+            const ICONS = {
+                play: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>`, 
+                stop: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><rect x="6" y="6" width="12" height="12"></rect></svg>`, 
+                volume: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>`, 
+                filter: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>`, 
+                upload: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>`, 
+                soundwave: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M2 10h3v4H2zm5-4h3v12H7zm5-6h3v20h-3zm5 4h3v12h-3zm5-4h3v4h-3z"/></svg>`
+            };
+
+            let audioContext;
+            let isInitialized = false;
+            let sequencerState = Array(NUM_TRACKS).fill(0).map(() => Array(NUM_STEPS).fill(false));
+            let audioBuffers = Array(NUM_TRACKS).fill(null);
+            let trackVolumes = Array(NUM_TRACKS).fill(0.8);
+            let trackFilters = Array(NUM_TRACKS).fill(20000);
+            let trackFilterTypes = Array(NUM_TRACKS).fill('lowpass');
+
+            let currentStep = 0;
+            let isPlaying = false;
+            let tempo = 120;
+            let scheduler;
+            let isSparklingMode = false;
+
+            const playStopBtn = document.getElementById('play-stop-btn');
+            const tempoSlider = document.getElementById('tempo-slider');
+            const tempoDisplay = document.getElementById('tempo-display');
+            const mainContentContainer = document.getElementById('main-content');
+            const trackControlsContainer = document.getElementById('track-controls-container');
+            const aiGenerateBtn = document.getElementById('ai-generate-btn');
+            const sparklingModeBtn = document.getElementById('sparkling-mode-btn');
+            const aiPromptContainer = document.getElementById('ai-prompt-container');
+            const apiKeyInput = document.getElementById('api-key-input');
+            const saveApiKeyBtn = document.getElementById('save-api-key-btn');
+            const aiPromptInput = document.getElementById('ai-prompt-input');
+            const aiSubmitBtn = document.getElementById('ai-submit-btn');
+            const togglePuzzlesBtn = document.getElementById('toggle-puzzles-btn');
+            const puzzlesContainer = document.querySelector('.rhythm-puzzles-container');
+
+            const puzzleSolutions = {
+                0: {
+                    track: 0, // Kick
+                    pattern: [true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false]
+                },
+                1: {
+                    track: 2, // Hi-Hat
+                    pattern: [false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true]
+                },
+                2: {
+                    track: 0, // Kick
+                    pattern: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false]
+                },
+                3: {
+                    track: 1, // Snare
+                    pattern: [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false]
+                },
+                4: {
+                    track: 0, // Kick
+                    pattern: [true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+                    also: {
+                        track: 1, // Snare
+                        pattern: [false, false, false, false, true, false, false, false, true, false, false, false, false, false, false, false]
+                    }
+                },
+                5: {
+                    track: 2, // Hi-Hat
+                    pattern: [false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false]
+                },
+                6: {
+                    track: 3, // Clap
+                    pattern: [false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false]
+                },
+                7: {
+                    track: 0, // Kick
+                    pattern: [true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false],
+                    also: {
+                        track: 1, // Snare
+                        pattern: [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false]
+                    }
+                },
+                8: {
+                    track: 0, // Kick
+                    pattern: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false],
+                    also: {
+                        track: 2, // Hi-Hat
+                        pattern: [true, false, false, false, false, true, false, false, false, false, true, false, false, false, false, false]
+                    }
+                },
+                9: {
+                    track: 4, // Lead
+                    pattern: ["C4", false, false, false, "E4", false, false, false, "G4", false, false, false, false, false, false, false]
+                },
+                10: {
+                    track: 2, // Hi-Hat
+                    pattern: [true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true],
+                    also: {
+                        track: 0, // Kick
+                        pattern: [true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false],
+                        also: {
+                            track: 1, // Snare
+                            pattern: [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false]
+                        }
+                    }
+                },
+                11: {
+                    track: 0, // Kick
+                    pattern: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false],
+                    also: {
+                        track: 2, // Hi-Hat
+                        pattern: [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+                        also: {
+                            track: 5, // Pad as Open Hi-Hat
+                            pattern: [false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false],
+                            also: {
+                                track: 1, // Snare
+                                pattern: [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false]
+                            }
+                        }
+                    }
+                },
+                12: {
+                    track: 0, // Kick
+                    pattern: [true, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false],
+                    also: {
+                        track: 1, // Snare
+                        pattern: [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false],
+                        also: {
+                            track: 2, // Hi-Hat
+                            pattern: [true, true, true, true, true, true, true, true, false, false, false, false, true, true, true, false]
+                        }
+                    }
+                },
+                13: {
+                    track: 0, // Kick
+                    pattern: [true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false],
+                    also: {
+                        track: 2, // Hi-Hat
+                        pattern: [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+                        also: {
+                            track: 1, // Snare
+                            pattern: [false, false, false, true, false, false, true, false, false, false, true, false, false, true, false, false]
+                        }
+                    }
+                },
+                14: {
+                    track: 1, // Snare
+                    pattern: [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false],
+                    also: {
+                        track: 3, // Clap as ghost notes
+                        pattern: [false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true]
+                    }
+                },
+                15: {
+                    track: 0, // Kick
+                    pattern: [true, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false],
+                    also: {
+                        track: 1, // Snare
+                        pattern: [false, false, false, false, true, false, false, true, false, false, false, false, true, false, false, false],
+                        also: {
+                            track: 2, // Hi-Hat
+                            pattern: [true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false]
+                        }
+                    }
+                },
+                16: {
+                    track: 0, // Kick
+                    pattern: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false],
+                    also: {
+                        track: 1, // Snare
+                        pattern: [false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true]
+                    }
+                },
+                17: {
+                    track: 0, // Kick
+                    pattern: [true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true], // Repeats a 6-step pattern
+                    also: {
+                        track: 2, // Hi-Hat
+                        pattern: [true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false] // Repeats a 6-step pattern
+                    }
+                },
+                18: {
+                    track: 1, // Snare
+                    pattern: [true, false, false, false, true, false, false, false, true, false, false, false, true, true, true, true]
+                },
+                19: {
+                    track: 3, // Clap
+                    pattern: [true, false, false, true, false, false, true, false, false, false, true, false, false, true, false, false]
+                }
+            };
+
+            function pitchToFrequency(pitch) {
+                const noteNames = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
+                const octave = parseInt(pitch.slice(-1), 10);
+                const note = pitch.slice(0, -1);
+                const midiNote = 12 * (octave + 1) + noteNames[note];
+                return 440 * Math.pow(2, (midiNote - 69) / 12);
+            }
+
+            // --- Sound Synthesis Functions (unchanged) ---
+            async function createKick(context) {
+                const duration = 0.5;
+                const offlineCtx = new OfflineAudioContext(1, context.sampleRate * duration, context.sampleRate);
+                const osc = offlineCtx.createOscillator();
+                const gain = offlineCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(150, 0);
+                osc.frequency.exponentialRampToValueAtTime(0.01, offlineCtx.currentTime + 0.4);
+                gain.gain.setValueAtTime(1, 0);
+                gain.gain.exponentialRampToValueAtTime(0.01, offlineCtx.currentTime + 0.4);
+                osc.connect(gain);
+                gain.connect(offlineCtx.destination);
+                osc.start(0);
+                osc.stop(offlineCtx.currentTime + 0.4);
+                return await offlineCtx.startRendering();
+            }
+
+            async function createSnare(context) {
+                const duration = 0.5;
+                const offlineCtx = new OfflineAudioContext(1, context.sampleRate * duration, context.sampleRate);
+                const bufferSize = offlineCtx.sampleRate * duration;
+                const noiseBuffer = offlineCtx.createBuffer(1, bufferSize, offlineCtx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = Math.random() * 2 - 1;
+                }
+                const noiseSource = offlineCtx.createBufferSource();
+                noiseSource.buffer = noiseBuffer;
+                const noiseFilter = offlineCtx.createBiquadFilter();
+                noiseFilter.type = 'highpass';
+                noiseFilter.frequency.value = 1000;
+                const noiseGain = offlineCtx.createGain();
+                noiseGain.gain.setValueAtTime(1, 0);
+                noiseGain.gain.exponentialRampToValueAtTime(0.01, offlineCtx.currentTime + 0.2);
+                noiseSource.connect(noiseFilter).connect(noiseGain).connect(offlineCtx.destination);
+
+                const osc = offlineCtx.createOscillator();
+                osc.type = 'triangle';
+                osc.frequency.value = 100;
+                const oscGain = offlineCtx.createGain();
+                oscGain.gain.setValueAtTime(0.7, 0);
+                oscGain.gain.exponentialRampToValueAtTime(0.01, offlineCtx.currentTime + 0.1);
+                osc.connect(oscGain).connect(offlineCtx.destination);
+
+                noiseSource.start(0);
+                osc.start(0);
+                noiseSource.stop(offlineCtx.currentTime + 0.2);
+                osc.stop(offlineCtx.currentTime + 0.2);
+                return await offlineCtx.startRendering();
+            }
+
+            async function createHiHat(context) {
+                const duration = 0.5;
+                const offlineCtx = new OfflineAudioContext(1, context.sampleRate * duration, context.sampleRate);
+                const bufferSize = offlineCtx.sampleRate * duration;
+                const noiseBuffer = offlineCtx.createBuffer(1, bufferSize, offlineCtx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = Math.random() * 2 - 1;
+                }
+                const noiseSource = offlineCtx.createBufferSource();
+                noiseSource.buffer = noiseBuffer;
+                const noiseFilter = offlineCtx.createBiquadFilter();
+                noiseFilter.type = 'highpass';
+                noiseFilter.frequency.value = 7000;
+                const noiseGain = offlineCtx.createGain();
+                noiseGain.gain.setValueAtTime(1, 0);
+                noiseGain.gain.exponentialRampToValueAtTime(0.01, offlineCtx.currentTime + 0.05);
+                noiseSource.connect(noiseFilter).connect(noiseGain).connect(offlineCtx.destination);
+                noiseSource.start(0);
+                noiseSource.stop(offlineCtx.currentTime + 0.05);
+                return await offlineCtx.startRendering();
+            }
+
+            async function createClap(context) {
+                const duration = 1.0;
+                const offlineCtx = new OfflineAudioContext(1, context.sampleRate * duration, context.sampleRate);
+                const bufferSize = offlineCtx.sampleRate * duration;
+                const noiseBuffer = offlineCtx.createBuffer(1, bufferSize, offlineCtx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = Math.random() * 2 - 1;
+                }
+
+                const noiseGain = offlineCtx.createGain();
+                noiseGain.gain.setValueAtTime(1, 0.001);
+                noiseGain.gain.exponentialRampToValueAtTime(0.4, offlineCtx.currentTime + 0.02);
+                noiseGain.gain.setValueAtTime(1, 0.021);
+                noiseGain.gain.exponentialRampToValueAtTime(0.4, offlineCtx.currentTime + 0.04);
+                noiseGain.gain.setValueAtTime(1, 0.041);
+                noiseGain.gain.exponentialRampToValueAtTime(0.01, offlineCtx.currentTime + 0.2);
+
+                const filter = offlineCtx.createBiquadFilter();
+                filter.type = "bandpass";
+                filter.frequency.value = 1500;
+
+                const noiseSource = offlineCtx.createBufferSource();
+                noiseSource.buffer = noiseBuffer;
+                noiseSource.connect(filter).connect(noiseGain).connect(offlineCtx.destination);
+                noiseSource.start(0);
+
+                return await offlineCtx.startRendering();
+            }
+
+            async function createSynthLead(context, frequency = 440) {
+                const duration = 0.5;
+                const offlineCtx = new OfflineAudioContext(1, context.sampleRate * duration, context.sampleRate);
+                const osc = offlineCtx.createOscillator();
+                const gain = offlineCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(frequency, 0);
+                gain.gain.setValueAtTime(0.5, 0);
+                gain.gain.exponentialRampToValueAtTime(0.01, offlineCtx.currentTime + 0.4);
+                osc.connect(gain);
+                gain.connect(offlineCtx.destination);
+                osc.start(0);
+                osc.stop(offlineCtx.currentTime + 0.4);
+                return await offlineCtx.startRendering();
+            }
+
+            async function createSynthPad(context, frequency = 220) {
+                const duration = 2.0;
+                const offlineCtx = new OfflineAudioContext(1, context.sampleRate * duration, context.sampleRate);
+                const osc1 = offlineCtx.createOscillator();
+                const osc2 = offlineCtx.createOscillator();
+                const gain = offlineCtx.createGain();
+                osc1.type = 'triangle';
+                osc1.frequency.setValueAtTime(frequency, 0);
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(frequency * 1.005, 0); // Slightly detuned
+                gain.gain.setValueAtTime(0.3, 0);
+                gain.gain.exponentialRampToValueAtTime(0.01, offlineCtx.currentTime + 1.9);
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(offlineCtx.destination);
+                osc1.start(0);
+                osc2.start(0);
+                osc1.stop(offlineCtx.currentTime + 1.9);
+                osc2.stop(offlineCtx.currentTime + 1.9);
+                return await offlineCtx.startRendering();
+            }
+
+            async function createDefaultSamples() {
+                if (!audioContext) return;
+                console.log("Creating default samples...");
+                try {
+                    const [kick, snare, hihat, clap, lead, pad] = await Promise.all([
+                        createKick(audioContext),
+                        createSnare(audioContext),
+                        createHiHat(audioContext),
+                        createClap(audioContext),
+                        createSynthLead(audioContext, 440),
+                        createSynthPad(audioContext, 220)
+                    ]);
+                    audioBuffers[0] = kick;
+                    audioBuffers[1] = snare;
+                    audioBuffers[2] = hihat;
+                    audioBuffers[3] = clap;
+                    audioBuffers[4] = lead;
+                    audioBuffers[5] = pad;
+                    console.log("Default samples created.");
+                } catch (e) {
+                    console.error("Failed to create default samples:", e);
+                    alert("Could not create default sounds. You can still load your own samples.");
+                }
+            }
+
+            function initAudioContext() {
+                if (!audioContext) {
+                    try {
+                        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                        console.log("AudioContext created successfully.");
+                    } catch (e) {
+                        alert('Web Audio API is not supported in this browser');
+                        console.error(e);
+                    }
+                }
+                if (audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+            }
+
+            function createUI() {
+                mainContentContainer.innerHTML = '';
+                trackControlsContainer.innerHTML = '';
+
+                for (let i = 0; i < NUM_TRACKS; i++) {
+                    // Create Track Header in the main grid
+                    const trackHeader = document.createElement('div');
+                    trackHeader.classList.add('track-header');
+                    trackHeader.innerHTML = `
+                        ${ICONS.soundwave}
+                        <span id="track-name-header-${i}">${defaultTrackNames[i]}</span>
+                    `;
+                    mainContentContainer.appendChild(trackHeader);
+
+                    // Create Sequencer Cells
+                    for (let j = 0; j < NUM_STEPS; j++) {
+                        const cell = document.createElement('div');
+                        cell.classList.add('sequencer-cell');
+                        cell.dataset.track = i;
+                        cell.dataset.step = j;
+                        if (sequencerState[i][j]) cell.classList.add('on');
+                        mainContentContainer.appendChild(cell);
+                    }
+
+                    // Create Track Control Panel
+                    const controlPanel = document.createElement('div');
+                    controlPanel.classList.add('track-control-panel');
+                    controlPanel.innerHTML = `
+                        <div class="track-label">
+                            <span id="track-name-control-${i}">${defaultTrackNames[i]}</span>
+                            <label class="load-button" title="Load custom sample">
+                                ${ICONS.upload}
+                                <input type="file" class="load-sample-input" data-track-index="${i}" accept="audio/*">
+                            </label>
+                        </div>
+                        <div class="control-group" title="Volume">
+                            ${ICONS.volume}
+                            <input type="range" class="volume-slider" data-track-index="${i}" min="0" max="1" step="0.01" value="${trackVolumes[i]}">
+                        </div>
+                        <div class="control-group" title="Filter Frequency">
+                            ${ICONS.filter}
+                            <input type="range" class="filter-slider" data-track-index="${i}" min="100" max="20000" step="10" value="${trackFilters[i]}">
+                        </div>
+                        <div class="control-group" title="Filter Type">
+                            <select class="filter-type-select" data-track-index="${i}">
+                                <option value="lowpass" ${trackFilterTypes[i] === 'lowpass' ? 'selected' : ''}>Low-Pass</option>
+                                <option value="highpass" ${trackFilterTypes[i] === 'highpass' ? 'selected' : ''}>High-Pass</option>
+                            </select>
+                        </div>
+                    `;
+                    trackControlsContainer.appendChild(controlPanel);
+                }
+                setupAllEventListeners();
+            }
+
+            function setupAllEventListeners() {
+                playStopBtn.addEventListener('click', handlePlayClick);
+
+                sparklingModeBtn.addEventListener('click', () => {
+                    isSparklingMode = !isSparklingMode;
+                    sparklingModeBtn.textContent = `Sparkling Mode ${isSparklingMode ? 'ON' : 'OFF'}`;
+                    sparklingModeBtn.style.backgroundColor = isSparklingMode ? '#1ed760' : 'var(--primary-color)';
+                    document.body.classList.toggle('sparkling-mode-active', isSparklingMode);
+                });
+
+                aiGenerateBtn.addEventListener('click', () => {
+                    const isHidden = aiPromptContainer.style.display === 'none';
+                    aiPromptContainer.style.display = isHidden ? 'block' : 'none';
+                });
+
+                togglePuzzlesBtn.addEventListener('click', () => {
+                    const isHidden = puzzlesContainer.style.display === 'none';
+                    puzzlesContainer.style.display = isHidden ? 'block' : 'none';
+                    togglePuzzlesBtn.textContent = isHidden ? 'Hide Rhythm Puzzles' : 'Show Rhythm Puzzles';
+                });
+
+                saveApiKeyBtn.addEventListener('click', () => {
+                    const apiKey = apiKeyInput.value.trim();
+                    if (apiKey) {
+                        sessionStorage.setItem('gemini-api-key', apiKey);
+                        alert('API Key saved for this session.');
+                        apiKeyInput.value = '';
+                        apiKeyInput.placeholder = 'Key Saved!';
+                    } else {
+                        alert('Please enter a valid API key.');
+                    }
+                });
+
+                aiSubmitBtn.addEventListener('click', handleAIGenerate);
+
+                tempoSlider.addEventListener('input', (e) => {
+                    tempo = parseInt(e.target.value, 10);
+                    tempoDisplay.textContent = `${tempo} BPM`;
+                    if (isPlaying) {
+                        clearInterval(scheduler);
+                        const secondsPerStep = (60.0 / tempo) / 4;
+                        scheduler = setInterval(nextStep, secondsPerStep * 1000);
+                    }
+                });
+
+                mainContentContainer.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('sequencer-cell')) {
+                        const track = parseInt(e.target.dataset.track, 10);
+                        const step = parseInt(e.target.dataset.step, 10);
+                        sequencerState[track][step] = !sequencerState[track][step];
+                        e.target.classList.toggle('on', sequencerState[track][step]);
+                    }
+                });
+
+                document.querySelectorAll('.load-sample-input').forEach(input => {
+                    input.addEventListener('change', (e) => loadSample(e));
+                });
+
+                document.querySelectorAll('.volume-slider').forEach(slider => {
+                    slider.addEventListener('input', (e) => {
+                        const trackIndex = parseInt(e.target.dataset.trackIndex, 10);
+                        trackVolumes[trackIndex] = parseFloat(e.target.value);
+                    });
+                });
+
+                document.querySelectorAll('.filter-slider').forEach(slider => {
+                    slider.addEventListener('input', (e) => {
+                        const trackIndex = parseInt(e.target.dataset.trackIndex, 10);
+                        trackFilters[trackIndex] = parseFloat(e.target.value);
+                    });
+                });
+
+                document.querySelectorAll('.filter-type-select').forEach(select => {
+                    select.addEventListener('change', (e) => {
+                        const trackIndex = parseInt(e.target.dataset.trackIndex, 10);
+                        trackFilterTypes[trackIndex] = e.target.value;
+                    });
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('check-answer-btn')) {
+                        checkPuzzleAnswer(e.target);
+                    } else if (e.target.classList.contains('show-answer-link')) {
+                        e.preventDefault();
+                        const answer = e.target.parentElement.nextElementSibling;
+                        const isVisible = answer.style.display === 'block';
+                        answer.style.display = isVisible ? 'none' : 'block';
+                        e.target.textContent = isVisible ? 'Show Answer' : 'Hide Answer';
+                    }
+                });
+            }
+
+            function checkPuzzleAnswer(button) {
+                const puzzleLi = button.closest('li[data-puzzle-id]');
+                const puzzleId = parseInt(puzzleLi.dataset.puzzleId, 10);
+                const solution = puzzleSolutions[puzzleId];
+                const userPattern = sequencerState[solution.track];
+
+                let isCorrect = JSON.stringify(userPattern) === JSON.stringify(solution.pattern);
+
+                if (isCorrect && solution.also) {
+                    const alsoUserPattern = sequencerState[solution.also.track];
+                    isCorrect = JSON.stringify(alsoUserPattern) === JSON.stringify(solution.also.pattern);
+                }
+
+                const resultSpan = puzzleLi.querySelector('.puzzle-result');
+                const showAnswerLink = puzzleLi.querySelector('.show-answer-link');
+
+                if (isCorrect) {
+                    resultSpan.innerHTML = '<span class="correct">✓ Correct!</span>';
+                    resultSpan.style.display = 'inline-block';
+                    showAnswerLink.style.display = 'none';
+                } else {
+                    resultSpan.innerHTML = '<span class="incorrect">✗ Incorrect</span>';
+                    resultSpan.style.display = 'inline-block';
+                    showAnswerLink.style.display = 'inline-block';
+                }
+            }
+
+            function createSparkle(cell) {
+                const rect = cell.getBoundingClientRect();
+                const containerRect = document.body.getBoundingClientRect();
+                const colors = ['#FFD700', '#FF1493', '#00FFFF', '#ADFF2F', '#FFFFFF'];
+
+                for (let i = 0; i < 20; i++) { // Increased particle count
+                    const sparkle = document.createElement('div');
+                    sparkle.classList.add('sparkle');
+                    
+                    const x = rect.left - containerRect.left + rect.width / 2;
+                    const y = rect.top - containerRect.top + rect.height / 2;
+                    sparkle.style.left = `${x}px`;
+                    sparkle.style.top = `${y}px`;
+
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    const size = Math.random() * 10 + 4; // Size variation
+                    sparkle.style.backgroundColor = color;
+                    sparkle.style.width = `${size}px`;
+                    sparkle.style.height = `${size}px`;
+                    sparkle.style.boxShadow = `0 0 10px ${color}, 0 0 20px ${color}`;
+
+                    const angle = Math.random() * 2 * Math.PI;
+                    const distance = Math.random() * 50 + 30; // Increased distance
+                    const tx = `${Math.cos(angle) * distance}px`;
+                    const ty = `${Math.sin(angle) * distance}px`;
+
+                    sparkle.style.setProperty('--tx', tx);
+                    sparkle.style.setProperty('--ty', ty);
+
+                    document.body.appendChild(sparkle);
+                    sparkle.addEventListener('animationend', () => {
+                        sparkle.remove();
+                    });
+                }
+            }
+
+            function updateGridFromState() {
+                for (let i = 0; i < NUM_TRACKS; i++) {
+                    for (let j = 0; j < NUM_STEPS; j++) {
+                        const cell = document.querySelector(`.sequencer-cell[data-track='${i}'][data-step='${j}']`);
+                        if (cell) {
+                            cell.classList.toggle('on', sequencerState[i][j]);
+                        }
+                    }
+                }
+            }
+
+            async function handleAIGenerate() {
+                const apiKey = sessionStorage.getItem('gemini-api-key');
+                if (!apiKey) {
+                    alert('Please enter and save your Gemini API Key first.');
+                    return;
+                }
+
+                const userPrompt = aiPromptInput.value.trim();
+                if (!userPrompt) {
+                    alert('Please enter a description for the beat you want to generate.');
+                    return;
+                }
+
+                aiSubmitBtn.disabled = true;
+                aiSubmitBtn.textContent = 'Generating...';
+
+                const API_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+                const systemPrompt = `You are an expert drum machine programmer and composer. Your task is to generate a 16-step sequencer pattern based on the user's description. The application has 6 tracks: 'kick', 'snare', 'hiHat', 'clap', 'lead', and 'pad'.
+
+Please provide the output ONLY as a valid JSON object. The object must have keys named 'kick', 'snare', 'hiHat', 'clap', 'lead', 'pad', and 'tempo'.
+
+- For 'kick', 'snare', 'hiHat', and 'clap', the value must be an array of exactly 16 booleans (true for an active step, false for an inactive step).
+- For 'lead' and 'pad', the value must be an array of objects, where each object has a 'step' (0-15) and a 'pitch' (e.g., 'C4', 'G#5'). An empty array means no notes.
+- For 'tempo', the value must be a number between 60 and 240.
+
+Example for a 'lead' track: "lead": [{"step": 0, "pitch": "C4"}, {"step": 4, "pitch": "E4"}, {"step": 8, "pitch": "G4"}]
+
+Do not include any other text, explanations, or markdown formatting in your response. Just the raw JSON.
+
+User's description: '${userPrompt}'`;
+
+                try {
+                    const response = await fetch(API_ENDPOINT, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [{
+                                    text: systemPrompt
+                                }]
+                            }]
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(`API Error (${response.status}): ${errorData.error.message}`);
+                    }
+
+                    const data = await response.json();
+                    const jsonString = data.candidates[0].content.parts[0].text;
+                    const match = jsonString.match(/```json\n([\s\S]*)\n```/);
+                    let cleanedJsonString;
+                    if (match) {
+                        cleanedJsonString = match[1];
+                    } else {
+                        cleanedJsonString = jsonString;
+                    }
+
+                    const pattern = JSON.parse(cleanedJsonString);
+
+                    if (!pattern.kick || !pattern.snare || !pattern.hiHat || !pattern.clap || !pattern.lead || !pattern.pad || !pattern.tempo) {
+                        throw new Error("The AI response was missing one or more required tracks or the tempo.");
+                    }
+
+                    sequencerState[0] = pattern.kick;
+                    sequencerState[1] = pattern.snare;
+                    sequencerState[2] = pattern.hiHat;
+                    sequencerState[3] = pattern.clap;
+
+                    // Reset lead and pad tracks
+                    sequencerState[4] = Array(NUM_STEPS).fill(false);
+                    sequencerState[5] = Array(NUM_STEPS).fill(false);
+
+                    pattern.lead.forEach(note => {
+                        if (note.step >= 0 && note.step < NUM_STEPS) {
+                            sequencerState[4][note.step] = note.pitch;
+                        }
+                    });
+
+                    pattern.pad.forEach(note => {
+                        if (note.step >= 0 && note.step < NUM_STEPS) {
+                            sequencerState[5][note.step] = note.pitch;
+                        }
+                    });
+
+                    tempo = pattern.tempo;
+                    tempoSlider.value = tempo;
+                    tempoDisplay.textContent = `${tempo} BPM`;
+
+                    updateGridFromState();
+                    aiPromptContainer.style.display = 'none';
+
+                } catch (error) {
+                    console.error('Generation failed:', error);
+                    alert(`Failed to generate pattern: ${error.message}`);
+                } finally {
+                    aiSubmitBtn.disabled = false;
+                    aiSubmitBtn.textContent = 'Generate';
+                }
+            }
+
+            function updatePlayButton(state) {
+                if (state === 'playing') {
+                    playStopBtn.innerHTML = `${ICONS.stop} Stop`;
+                } else if (state === 'stopped') {
+                    playStopBtn.innerHTML = `${ICONS.play} Play`;
+                } else if (state === 'loading') {
+                    playStopBtn.textContent = 'Loading...';
+                    playStopBtn.disabled = true;
+                }
+            }
+
+            async function handlePlayClick() {
+                if (!isInitialized) {
+                    updatePlayButton('loading');
+                    initAudioContext();
+                    await createDefaultSamples();
+                    isInitialized = true;
+                    playStopBtn.disabled = false;
+                }
+                togglePlayback();
+            }
+
+            async function loadSample(event) {
+                const file = event.target.files[0];
+                if (!file || !audioContext) return;
+
+                const trackIndex = parseInt(event.target.dataset.trackIndex, 10);
+                const reader = new FileReader();
+
+                reader.onload = async (e) => {
+                    try {
+                        const buffer = await audioContext.decodeAudioData(e.target.result);
+                        audioBuffers[trackIndex] = buffer;
+                        const trackName = file.name.length > 12 ? file.name.substring(0, 10) + '...' : file.name;
+                        document.getElementById(`track-name-header-${trackIndex}`).textContent = trackName;
+                        document.getElementById(`track-name-control-${trackIndex}`).textContent = trackName;
+                        console.log(`Sample loaded for track ${trackIndex + 1}`);
+                    } catch (err) {
+                        alert(`Error decoding audio file: ${err.message}`);
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            }
+
+            async function playSound(trackIndex, time, pitch = null) {
+                if (!audioBuffers[trackIndex] || !audioContext) return;
+
+                let buffer = audioBuffers[trackIndex];
+
+                if (pitch && (trackIndex === 4 || trackIndex === 5)) {
+                    const frequency = pitchToFrequency(pitch);
+                    if (trackIndex === 4) {
+                        buffer = await createSynthLead(audioContext, frequency);
+                    } else {
+                        buffer = await createSynthPad(audioContext, frequency);
+                    }
+                }
+
+                const source = audioContext.createBufferSource();
+                source.buffer = buffer;
+
+                if (isSparklingMode) {
+                    const cell = document.querySelector(`.sequencer-cell[data-track='${trackIndex}'][data-step='${currentStep}']`);
+                    if(cell) createSparkle(cell);
+
+                    // Add sound variations for sparkling mode
+                    const playbackRate = 1 + (Math.random() - 0.5) * 0.4; // +/- 20%
+                    source.playbackRate.setValueAtTime(playbackRate, time);
+                    
+                    const detuneAmount = (Math.random() - 0.5) * 600; // +/- 300 cents
+                    source.detune.setValueAtTime(detuneAmount, time);
+                }
+
+                const filter = audioContext.createBiquadFilter();
+                filter.type = trackFilterTypes[trackIndex];
+                filter.frequency.setValueAtTime(trackFilters[trackIndex], time);
+
+                const gain = audioContext.createGain();
+                gain.gain.setValueAtTime(trackVolumes[trackIndex], time);
+
+                source.connect(filter).connect(gain).connect(audioContext.destination);
+                source.start(time);
+            }
+
+            function scheduleNextStep() {
+                const lookahead = 0.1;
+                const scheduleTime = audioContext.currentTime + lookahead;
+
+                for (let track = 0; track < NUM_TRACKS; track++) {
+                    const pitch = sequencerState[track][currentStep];
+                    if (pitch) {
+                        (async () => {
+                            await playSound(track, scheduleTime, pitch);
+                        })();
+                    }
+                }
+            }
+
+            function updateUIForStep() {
+                document.querySelectorAll('.sequencer-cell.current').forEach(cell => cell.classList.remove('current'));
+                document.querySelectorAll(`[data-step="${currentStep}"]`).forEach(cell => cell.classList.add('current'));
+            }
+
+            function nextStep() {
+                updateUIForStep();
+                scheduleNextStep();
+                currentStep = (currentStep + 1) % NUM_STEPS;
+            }
+
+            function togglePlayback() {
+                isPlaying = !isPlaying;
+
+                if (isPlaying) {
+                    updatePlayButton('playing');
+                    currentStep = 0;
+                    const secondsPerStep = (60.0 / tempo) / 4;
+                    nextStep();
+                    scheduler = setInterval(nextStep, secondsPerStep * 1000);
+                } else {
+                    updatePlayButton('stopped');
+                    clearInterval(scheduler);
+                    document.querySelectorAll('.sequencer-cell.current').forEach(cell => cell.classList.remove('current'));
+                }
+            }
+
+            // --- Initialize ---
+            createUI();
+            updatePlayButton('stopped');
+        });
+    </script>
+
+</body>
+</html>
